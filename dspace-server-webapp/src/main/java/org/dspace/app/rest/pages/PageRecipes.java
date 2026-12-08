@@ -54,7 +54,17 @@ public class PageRecipes {
     /** Configuration properties dspace-angular reads when it starts. */
     private static final List<String> APP_PROPERTIES = List.of(
         "google.analytics.key", "matomo.enabled", "matomo.request.siteid", "matomo.tracker.url",
-        "registration.verification.enabled");
+        "registration.verification.enabled", "submit.type-bind.field", "websvc.opensearch.enable",
+        "websvc.opensearch.svccontext");
+
+    /**
+     * Other requests every page of dspace-angular makes (system-wide alert banner, browse
+     * indexes for the menu, the Site object for the menus and the footer).
+     */
+    private static final List<String> APP_REQUESTS = List.of(
+        "/api/system/systemwidealerts/search/active",
+        "/api/discover/browses?size=9999",
+        "/api/core/sites?projection=allLanguages");
 
     /** Relations shown on the item page, per entity type. */
     private static final Map<String, List<String>> RELATION_LABELS = Map.of(
@@ -120,6 +130,7 @@ public class PageRecipes {
         for (String property : APP_PROPERTIES) {
             requests.add("/api/config/properties/" + property);
         }
+        requests.addAll(APP_REQUESTS);
         Site site = siteService.findSite(context);
         if (site != null) {
             String siteUrl = apiUrl() + "/core/sites/" + site.getID();
