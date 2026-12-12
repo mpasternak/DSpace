@@ -561,6 +561,60 @@ public class DOIIdentifierProviderTest
     }
 
     /**
+     * Looking up a DSpaceObject without a DOI returns null from {@link DOIIdentifierProvider#getDOIByObject}
+     * and throws {@link IdentifierNotFoundException} from {@link DOIIdentifierProvider#lookup}.
+     */
+    @Test
+    public void testLookup_no_DOI_throws_IdentifierNotFoundException()
+        throws SQLException, AuthorizeException, IOException, IdentifierException, WorkflowException,
+        IllegalAccessException {
+        Item item = newItem();
+
+        assertNull("Expected null when item has no DOI.", provider.getDOIByObject(context, item));
+
+        try {
+            provider.lookup(context, (DSpaceObject) item);
+            fail("Expected IdentifierNotFoundException when item has no DOI.");
+        } catch (IdentifierNotFoundException expected) {
+            // expected
+        }
+    }
+
+    /**
+     * A DOI row with a null doi column must cause {@link DOIIdentifierProvider#lookup} to throw
+     * {@link IllegalStateException} without leaving a DOI entity in the Hibernate session.
+     */
+    @Test
+    public void testLookup_empty_DOI_column_throws_IllegalStateException()
+        throws SQLException, AuthorizeException, IOException, IdentifierException, WorkflowException,
+        IllegalAccessException {
+        Item item = newItem();
+        DOI emptyDoi = doiService.create(context);
+        emptyDoi.setDSpaceObject(item);
+        emptyDoi.setDoi(null);
+        doiService.update(context, emptyDoi);
+
+        Context.Mode originalMode = context.getCurrentMode();
+        try {
+            context.setMode(Context.Mode.READ_ONLY);
+            context.uncacheEntities();
+            item = itemService.find(context, item.getID());
+
+            try {
+                provider.lookup(context, (DSpaceObject) item);
+                fail("Expected IllegalStateException when DOI row has a null doi column.");
+            } catch (IllegalStateException expected) {
+                // expected
+            }
+
+            context.uncacheEntity(item);
+            assertEquals("A DOI entity was left in the Hibernate session.", 0, countDOIsInSession());
+        } finally {
+            context.setMode(originalMode);
+        }
+    }
+
+    /**
      * Count the {@link DOI} entities managed by the current Hibernate session.
      */
     private long countDOIsInSession() {

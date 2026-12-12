@@ -50,16 +50,19 @@ public class DOIDAOImpl extends AbstractHibernateDAO<DOI> implements DOIDAO {
     public DOI findDOIByDSpaceObject(Context context, DSpaceObject dso, List<Integer> statusToExclude)
         throws SQLException {
         CriteriaBuilder criteriaBuilder = getCriteriaBuilder(context);
-        CriteriaQuery criteriaQuery = getCriteriaQuery(criteriaBuilder, DOI.class);
+        CriteriaQuery<DOI> criteriaQuery = getCriteriaQuery(criteriaBuilder, DOI.class);
         Root<DOI> doiRoot = criteriaQuery.from(DOI.class);
         criteriaQuery.select(doiRoot);
 
+        ParameterExpression<DSpaceObject> dsoParameter = criteriaBuilder.parameter(DSpaceObject.class);
         criteriaQuery.where(criteriaBuilder.and(statusPredicate(criteriaBuilder, doiRoot, statusToExclude),
-                                                criteriaBuilder.equal(doiRoot.get(DOI_.dSpaceObject), dso)
+                                                criteriaBuilder.equal(doiRoot.get(DOI_.dSpaceObject), dsoParameter)
                             )
         );
 
-        return singleResult(context, criteriaQuery);
+        TypedQuery<DOI> query = getHibernateSession(context).createQuery(criteriaQuery);
+        query.setParameter(dsoParameter, dso);
+        return singleResult(query);
     }
 
     @Override
@@ -155,10 +158,13 @@ public class DOIDAOImpl extends AbstractHibernateDAO<DOI> implements DOIDAO {
     @Override
     public DOI findDOIByDSpaceObject(Context context, DSpaceObject dso) throws SQLException {
         CriteriaBuilder criteriaBuilder = getCriteriaBuilder(context);
-        CriteriaQuery criteriaQuery = getCriteriaQuery(criteriaBuilder, DOI.class);
+        CriteriaQuery<DOI> criteriaQuery = getCriteriaQuery(criteriaBuilder, DOI.class);
         Root<DOI> doiRoot = criteriaQuery.from(DOI.class);
         criteriaQuery.select(doiRoot);
-        criteriaQuery.where(criteriaBuilder.equal(doiRoot.get(DOI_.dSpaceObject), dso));
-        return singleResult(context, criteriaQuery);
+        ParameterExpression<DSpaceObject> dsoParameter = criteriaBuilder.parameter(DSpaceObject.class);
+        criteriaQuery.where(criteriaBuilder.equal(doiRoot.get(DOI_.dSpaceObject), dsoParameter));
+        TypedQuery<DOI> query = getHibernateSession(context).createQuery(criteriaQuery);
+        query.setParameter(dsoParameter, dso);
+        return singleResult(query);
     }
 }
